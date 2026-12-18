@@ -4,7 +4,7 @@ skip-language-picker.ps1 - workaround for WSM 0.2.8 setup failing at 42 %
 
 macOS Tahoe Recovery opens on a Language picker. WSM 0.2.8 does not answer it, so it can never
 open Terminal. This script watches the setup VM's screen through its QMP socket and, when the
-picker is up, presses Return (and if needed clicks the Continue arrow). It changes no WSM file.
+picker is up, clicks its Continue arrow (and if needed presses Return). It changes no WSM file.
 
 Use: run it, then press "Reintentar"/"Retry" in WSM. It stops by itself once the picker is gone.
   powershell -ExecutionPolicy Bypass -File .\skip-language-picker.ps1
@@ -199,11 +199,11 @@ while ((Get-Date) -lt $deadline) {
                 $state = "Selector de idioma en pantalla ($w x $h)"
                 if ($seen -ge 2) {
                     if ($actions % 2 -eq 0) {
-                        Write-Host "$(Get-Date -Format HH:mm:ss)  Selector de idioma detectado: pulso Enter" -ForegroundColor Yellow
-                        $q.Key('ret')
-                    } else {
-                        Write-Host "$(Get-Date -Format HH:mm:ss)  Sigue ahi: hago clic en la flecha de continuar" -ForegroundColor Yellow
+                        Write-Host "$(Get-Date -Format HH:mm:ss)  Selector de idioma detectado: clic en la flecha de continuar" -ForegroundColor Yellow
                         $q.Click($p.ContinueX, $p.ContinueY)
+                    } else {
+                        Write-Host "$(Get-Date -Format HH:mm:ss)  Sigue ahi: pulso Enter" -ForegroundColor Yellow
+                        $q.Key('ret')
                     }
                     $actions++; $seen = 0
                     if ($actions -ge 6) { Write-Host "El selector no desaparece tras 6 intentos. Me detengo." -ForegroundColor Red; break }
