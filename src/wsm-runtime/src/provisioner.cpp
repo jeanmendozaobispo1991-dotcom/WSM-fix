@@ -502,9 +502,10 @@ bool Provisioner::terminal_visible() const {
 // (Shift+Cmd+T, any resolution), else through the menu. Verified twice: Terminal's window on
 // screen before anything is typed, then a command's green verdict.
 // Tahoe's Recovery first asks for a language. Until it is answered there is no menu bar, so the
-// Terminal shortcut and the Utilities menu below do nothing (#260, #268, #270). Return chooses the
-// highlighted language (English, which the menu positions below expect); if the picker is still
-// up, click its Continue arrow. Two matching frames are required before anything is sent.
+// Terminal shortcut and the Utilities menu below do nothing (#260, #268, #270). Click its Continue
+// arrow, which keeps the highlighted language (English, which the menu positions below expect);
+// Return alone did not dismiss it on a real 1280x800 VMware SVGA setup, so it is only the fallback.
+// Two matching frames are required before anything is sent.
 bool Provisioner::dismiss_language_picker() {
     wsm::core::QmpUnixClient q(vm_dir_ + "\\qmp.sock");
     for (int round = 0; round < 6; ++round) {
@@ -517,11 +518,11 @@ bool Provisioner::dismiss_language_picker() {
         const auto again = wsm::runtime::find_language_picker(px.data(), w, h);
         if (!again.visible) return round > 0;
         if (round % 2 == 0) {
-            log("Recovery language picker on screen: pressing Return");
-            q.send_key_qcode("ret");
-        } else {
-            log("Recovery language picker still on screen: clicking its Continue arrow");
+            log("Recovery language picker on screen: clicking its Continue arrow");
             q.send_mouse_click(static_cast<int>(again.continue_x * 32767), static_cast<int>(again.continue_y * 32767));
+        } else {
+            log("Recovery language picker still on screen: pressing Return");
+            q.send_key_qcode("ret");
         }
         Sleep(8000);   // Recovery loads its Utilities window after the language is chosen
     }
