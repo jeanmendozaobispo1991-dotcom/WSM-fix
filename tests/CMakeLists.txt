@@ -56,3 +56,8 @@ add_test(NAME wsm_host_timezone_tests COMMAND wsm_host_timezone_tests)
 add_executable(wsm_webdav_tests wsm_webdav_tests.cpp)
 target_link_libraries(wsm_webdav_tests PRIVATE wsm-appman ws2_32)
 add_test(NAME wsm_webdav_tests COMMAND wsm_webdav_tests)
+
+add_executable(wsm_language_picker_tests wsm_language_picker_tests.cpp)
+target_include_directories(wsm_language_picker_tests PRIVATE "${PROJECT_SOURCE_DIR}/src/wsm-runtime/include")
+target_compile_definitions(wsm_language_picker_tests PRIVATE WSM_TEST_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/recovery")
+add_test(NAME wsm_language_picker_tests COMMAND wsm_language_picker_tests)

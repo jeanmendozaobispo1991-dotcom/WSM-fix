@@ -18,6 +18,7 @@
 #include "wsm/macos27.hpp"
 #include "wsm/setup_messages.hpp"
 #include "wsm/graphics_fallback.hpp"
+#include "wsm/language_picker.hpp"
 
 #include <windows.h>
 
@@ -500,10 +501,40 @@ bool Provisioner::terminal_visible() const {
 // Recovery (the installer's, or the installed disk's): Utilities > Terminal by its shortcut
 // (Shift+Cmd+T, any resolution), else through the menu. Verified twice: Terminal's window on
 // screen before anything is typed, then a command's green verdict.
+// Tahoe's Recovery first asks for a language. Until it is answered there is no menu bar, so the
+// Terminal shortcut and the Utilities menu below do nothing (#260, #268, #270). Return chooses the
+// highlighted language (English, which the menu positions below expect); if the picker is still
+// up, click its Continue arrow. Two matching frames are required before anything is sent.
+bool Provisioner::dismiss_language_picker() {
+    wsm::core::QmpUnixClient q(vm_dir_ + "\\qmp.sock");
+    for (int round = 0; round < 6; ++round) {
+        std::vector<uint8_t> px; int w = 0, h = 0;
+        if (!screen_dump(px, w, h)) return false;
+        const auto first = wsm::runtime::find_language_picker(px.data(), w, h);
+        if (!first.visible) return round > 0;
+        Sleep(1500);
+        if (!screen_dump(px, w, h)) return false;
+        const auto again = wsm::runtime::find_language_picker(px.data(), w, h);
+        if (!again.visible) return round > 0;
+        if (round % 2 == 0) {
+            log("Recovery language picker on screen: pressing Return");
+            q.send_key_qcode("ret");
+        } else {
+            log("Recovery language picker still on screen: clicking its Continue arrow");
+            q.send_mouse_click(static_cast<int>(again.continue_x * 32767), static_cast<int>(again.continue_y * 32767));
+        }
+        Sleep(8000);   // Recovery loads its Utilities window after the language is chosen
+    }
+    log("Recovery language picker did not go away");
+    return false;
+}
+
 bool Provisioner::open_recovery_terminal() {
     wsm::core::QmpUnixClient q(vm_dir_ + "\\qmp.sock");
     auto dump = [this](std::vector<uint8_t>& p, int& w, int& h) { return screen_dump(p, w, h); };
     for (int attempt = 0; attempt < 4; ++attempt) {
+        // Esc must not be sent first: on the picker it does nothing, and Return is what answers it.
+        dismiss_language_picker();
         q.send_key_qcode("esc");
         Sleep(800);
         if (!q.send_key_combo({"shift", "meta_l", "t"}, 100)) log("couldn't send Recovery Terminal shortcut");
